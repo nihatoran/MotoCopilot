@@ -1,156 +1,283 @@
-
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>GPS - Moto Copilot</title>
-
-    <style>
-        body {
-            background: #111820;
-            color: white;
-            font-family: Arial, sans-serif;
-            text-align: center;
-            padding: 30px;
-        }
-
-        h1 {
-            color: #35d07f;
-        }
-
-        .panel {
-            background: #202b36;
-            padding: 25px;
-            border-radius: 15px;
-            max-width: 500px;
-            margin: 25px auto;
-        }
-
-        .data {
-            font-size: 18px;
-            margin: 15px;
-        }
-
-        button {
-            background: #35d07f;
-            color: #111;
-            border: none;
-            padding: 15px 30px;
-            border-radius: 8px;
-            font-size: 17px;
-            cursor: pointer;
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#111820">
+  <title>Moto Copilot – GPS System</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #111820;
+      --panel: #202b36;
+      --panel2: #18232d;
+      --green: #35d07f;
+      --muted: #9eacb9;
+      --line: #344451;
+      --red: #ff6b6b;
+      --yellow: #ffd166;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 24px 16px 40px;
+      background: var(--bg);
+      color: #fff;
+      font-family: Arial, sans-serif;
+    }
+    .container { width: 100%; max-width: 760px; margin: 0 auto; }
+    header { text-align: center; margin: 10px 0 24px; }
+    h1 { color: var(--green); margin: 0 0 6px; letter-spacing: 2px; }
+    h2 { margin: 0; font-size: 17px; font-weight: 500; color: #d7e0e8; }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 20px;
+      margin: 16px 0;
+    }
+    .section-title {
+      margin: 0 0 14px;
+      color: var(--green);
+      font-size: 15px;
+      letter-spacing: .5px;
+    }
+    label { display: block; margin-bottom: 8px; color: var(--muted); font-size: 13px; }
+    select {
+      width: 100%;
+      padding: 13px;
+      color: white;
+      background: var(--panel2);
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      font-size: 15px;
+    }
+    .source-note, .hint { color: var(--muted); font-size: 12px; line-height: 1.5; margin: 10px 0 0; }
+    .status-row {
+      display: flex; align-items: center; gap: 10px;
+      padding: 12px 14px; border-radius: 10px;
+      background: var(--panel2); margin-bottom: 16px;
+    }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--yellow); flex: 0 0 auto; }
+    .dot.active { background: var(--green); box-shadow: 0 0 10px #35d07f88; }
+    .dot.error { background: var(--red); }
+    #status { font-weight: 700; font-size: 14px; }
+    .grid {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .metric {
+      background: var(--panel2); border: 1px solid var(--line);
+      border-radius: 11px; padding: 13px; min-width: 0;
+    }
+    .metric .name { color: var(--muted); font-size: 12px; margin-bottom: 8px; }
+    .metric .value { font-size: 17px; font-weight: 700; overflow-wrap: anywhere; }
+    .metric .unit { color: var(--muted); font-size: 12px; font-weight: 400; }
+    .buttons { display: flex; gap: 10px; margin-top: 16px; }
+    button {
+      flex: 1; border: 0; border-radius: 9px; padding: 14px 12px;
+      font-size: 15px; font-weight: 700; cursor: pointer;
+    }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    #startButton { background: var(--green); color: #102019; }
+    #stopButton { background: #3b4854; color: white; }
+    .quality { margin-top: 14px; }
+    .quality-track { height: 7px; border-radius: 10px; background: #344451; overflow: hidden; }
+    #qualityBar { height: 100%; width: 0%; background: var(--green); transition: width .25s; }
+    #qualityText { color: var(--muted); font-size: 12px; margin-top: 7px; }
+    .footer { text-align: center; color: #748391; font-size: 11px; margin-top: 20px; line-height: 1.5; }
+    @media (max-width: 420px) {
+      .panel { padding: 15px; }
+      .metric .value { font-size: 15px; }
+      .buttons { flex-direction: column; }
+    }
+  </style>
 </head>
-
 <body>
+  <main class="container">
+    <header>
+      <h1>MOTO COPILOT</h1>
+      <h2>GPS SYSTEM</h2>
+    </header>
 
-    <h1>MOTO COPILOT</h1>
-    <h2>GPS SYSTEM</h2>
+    <section class="panel">
+      <h3 class="section-title">GPS KAYNAĞI</h3>
+      <label for="gpsSource">Konum verisinin alınacağı kaynak</label>
+      <select id="gpsSource">
+        <option value="phone">Telefon GPS – Aktif</option>
+        <option value="garmin" disabled>Garmin Fenix 8 – Sonraki aşama</option>
+        <option value="external" disabled>Harici GPS alıcısı – Sonraki aşama</option>
+      </select>
+      <p class="source-note">
+        İlk test aşamasında telefonun konum servisi kullanılır. Garmin Fenix 8 ve harici GPS bağlantısı,
+        ileride aynı GPS veri yapısına yeni kaynaklar eklenebilecek şekilde sonraki aşamaya bırakılmıştır.
+      </p>
+    </section>
 
-    <div class="panel">
+    <section class="panel">
+      <h3 class="section-title">CANLI GPS VERİLERİ</h3>
+      <div class="status-row">
+        <span id="statusDot" class="dot"></span>
+        <span id="status" role="status" aria-live="polite">GPS başlatılmayı bekliyor</span>
+      </div>
 
-        <div class="data" id="status">
-            GPS bekleniyor...
+      <div class="grid">
+        <div class="metric">
+          <div class="name">ENLEM</div>
+          <div class="value" id="latitude">--</div>
         </div>
-
-        <div class="data" id="latitude">
-            Enlem: --
+        <div class="metric">
+          <div class="name">BOYLAM</div>
+          <div class="value" id="longitude">--</div>
         </div>
-
-        <div class="data" id="longitude">
-            Boylam: --
+        <div class="metric">
+          <div class="name">HIZ</div>
+          <div class="value" id="speed">-- <span class="unit">km/h</span></div>
         </div>
-
-        <div class="data" id="altitude">
-            Rakım: --
+        <div class="metric">
+          <div class="name">YÖN</div>
+          <div class="value" id="heading">-- <span class="unit">°</span></div>
         </div>
-
-        <div class="data" id="accuracy">
-            Doğruluk: --
+        <div class="metric">
+          <div class="name">RAKIM</div>
+          <div class="value" id="altitude">-- <span class="unit">m</span></div>
         </div>
-
-        <div class="data" id="speed">
-            Hız: --
+        <div class="metric">
+          <div class="name">KONUM DOĞRULUĞU</div>
+          <div class="value" id="accuracy">-- <span class="unit">m</span></div>
         </div>
+      </div>
 
-        <div class="data" id="heading">
-            Yön: --
-        </div>
+      <div class="quality">
+        <div class="quality-track"><div id="qualityBar"></div></div>
+        <div id="qualityText">GPS doğruluk değerlendirmesi bekleniyor</div>
+      </div>
 
-        <button onclick="startGPS()">
-            GPS BAŞLAT
-        </button>
+      <p class="hint">Son güncelleme: <span id="updatedAt">--</span></p>
+      <div class="buttons">
+        <button id="startButton" type="button">GPS BAŞLAT</button>
+        <button id="stopButton" type="button" disabled>GPS DURDUR</button>
+      </div>
+    </section>
 
-    </div>
+    <p class="footer">
+      Moto Copilot GPS System · Telefon konum servisi üzerinden canlı konum takibi
+    </p>
+  </main>
 
-    <script>
+  <script>
+    "use strict";
 
-        function startGPS() {
+    let watchId = null;
 
-            if (!navigator.geolocation) {
-                document.getElementById("status").innerText =
-                    "GPS desteklenmiyor.";
-                return;
-            }
+    const el = (id) => document.getElementById(id);
 
-            document.getElementById("status").innerText =
-                "Konum bekleniyor...";
+    function setStatus(message, state) {
+      el("status").textContent = message;
+      el("statusDot").className = "dot" + (state ? " " + state : "");
+    }
 
-            navigator.geolocation.watchPosition(
+    function formatNumber(value, digits) {
+      return Number.isFinite(value) ? value.toFixed(digits) : "--";
+    }
 
-                function(position) {
+    function updateGPS(position) {
+      const c = position.coords;
 
-                    const c = position.coords;
+      el("latitude").textContent = formatNumber(c.latitude, 6);
+      el("longitude").textContent = formatNumber(c.longitude, 6);
+      el("altitude").innerHTML =
+        (c.altitude === null ? "Veri yok" : formatNumber(c.altitude, 1)) +
+        ' <span class="unit">m</span>';
+      el("accuracy").innerHTML =
+        formatNumber(c.accuracy, 1) + ' <span class="unit">m</span>';
+      el("speed").innerHTML =
+        (c.speed === null ? "Veri yok" : formatNumber(c.speed * 3.6, 1)) +
+        ' <span class="unit">km/h</span>';
+      el("heading").innerHTML =
+        (c.heading === null ? "Veri yok" : formatNumber(c.heading, 0)) +
+        ' <span class="unit">°</span>';
 
-                    document.getElementById("status").innerText =
-                        "GPS AKTİF";
+      const accuracy = c.accuracy;
+      let quality = 0;
+      let description = "Doğruluk bilgisi alınamadı";
+      if (Number.isFinite(accuracy)) {
+        quality = Math.max(0, Math.min(100, 100 - (accuracy / 50) * 100));
+        if (accuracy <= 5) description = "Çok iyi konum doğruluğu";
+        else if (accuracy <= 15) description = "İyi konum doğruluğu";
+        else if (accuracy <= 30) description = "Orta konum doğruluğu";
+        else description = "Düşük konum doğruluğu";
+      }
+      el("qualityBar").style.width = quality + "%";
+      el("qualityText").textContent =
+        description + (Number.isFinite(accuracy) ? " · ±" + accuracy.toFixed(1) + " m" : "");
 
-                    document.getElementById("latitude").innerText =
-                        "Enlem: " + c.latitude;
+      el("updatedAt").textContent = new Date(position.timestamp).toLocaleTimeString("tr-TR");
+      setStatus("GPS AKTİF · Telefon konum verisi alınıyor", "active");
+    }
 
-                    document.getElementById("longitude").innerText =
-                        "Boylam: " + c.longitude;
+    function handleError(error) {
+      let message = "Bilinmeyen konum hatası";
+      if (error.code === 1) message = "Konum izni verilmedi. Tarayıcı/telefon ayarlarından izin verin.";
+      if (error.code === 2) message = "Konum bilgisi alınamıyor. Açık alanda tekrar deneyin.";
+      if (error.code === 3) message = "Konum isteği zaman aşımına uğradı. Yeniden deneyin.";
 
-                    document.getElementById("altitude").innerText =
-                        "Rakım: " +
-                        (c.altitude ?? "Veri yok") + " m";
+      setStatus("GPS HATASI · " + message, "error");
+      stopGPS(false);
+    }
 
-                    document.getElementById("accuracy").innerText =
-                        "Doğruluk: ±" + c.accuracy + " m";
+    function startGPS() {
+      if (watchId !== null) return;
 
-                    document.getElementById("speed").innerText =
-                        "Hız: " +
-                        (c.speed === null ? "Veri yok" :
-                        (c.speed * 3.6).toFixed(1) + " km/h");
+      if (!navigator.geolocation) {
+        setStatus("Bu tarayıcı konum servisini desteklemiyor.", "error");
+        return;
+      }
 
-                    document.getElementById("heading").innerText =
-                        "Yön: " +
-                        (c.heading === null ? "Veri yok" :
-                        c.heading + "°");
+      if (el("gpsSource").value !== "phone") {
+        setStatus("Seçilen GPS kaynağı henüz etkin değil.", "error");
+        return;
+      }
 
-                },
+      setStatus("Telefon konumu bekleniyor…", "");
+      el("startButton").disabled = true;
+      el("stopButton").disabled = false;
 
-                function(error) {
-
-                    document.getElementById("status").innerText =
-                        "GPS hatası: " + error.message;
-
-                },
-
-                {
-                    enableHighAccuracy: true,
-                    maximumAge: 0,
-                    timeout: 15000
-                }
-
-            );
-
+      watchId = navigator.geolocation.watchPosition(
+        updateGPS,
+        handleError,
+        {
+          enableHighAccuracy: true,
+          maximumAge: 0,
+          timeout: 20000
         }
+      );
+    }
 
-    </script>
+    function stopGPS(updateStatus = true) {
+      if (watchId !== null && navigator.geolocation) {
+        navigator.geolocation.clearWatch(watchId);
+      }
+      watchId = null;
+      el("startButton").disabled = false;
+      el("stopButton").disabled = true;
+      if (updateStatus) setStatus("GPS durduruldu", "");
+    }
 
+    el("startButton").addEventListener("click", startGPS);
+    el("stopButton").addEventListener("click", () => stopGPS(true));
+    el("gpsSource").addEventListener("change", () => {
+      if (watchId !== null) stopGPS(false);
+      setStatus("GPS kaynağı: " +
+        (el("gpsSource").value === "phone" ? "Telefon GPS" : "Henüz etkin değil"), "");
+    });
+
+    window.addEventListener("pagehide", () => {
+      if (watchId !== null && navigator.geolocation) {
+        navigator.geolocation.clearWatch(watchId);
+      }
+    });
+  </script>
 </body>
 </html>
-
