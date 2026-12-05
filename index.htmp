@@ -1,0 +1,156 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GPS - Moto Copilot</title>
+
+    <style>
+        body {
+            background: #111820;
+            color: white;
+            font-family: Arial, sans-serif;
+            text-align: center;
+            padding: 30px;
+        }
+
+        h1 {
+            color: #35d07f;
+        }
+
+        .panel {
+            background: #202b36;
+            padding: 25px;
+            border-radius: 15px;
+            max-width: 500px;
+            margin: 25px auto;
+        }
+
+        .data {
+            font-size: 18px;
+            margin: 15px;
+        }
+
+        button {
+            background: #35d07f;
+            color: #111;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 8px;
+            font-size: 17px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>MOTO COPILOT</h1>
+    <h2>GPS SYSTEM</h2>
+
+    <div class="panel">
+
+        <div class="data" id="status">
+            GPS bekleniyor...
+        </div>
+
+        <div class="data" id="latitude">
+            Enlem: --
+        </div>
+
+        <div class="data" id="longitude">
+            Boylam: --
+        </div>
+
+        <div class="data" id="altitude">
+            Rakım: --
+        </div>
+
+        <div class="data" id="accuracy">
+            Doğruluk: --
+        </div>
+
+        <div class="data" id="speed">
+            Hız: --
+        </div>
+
+        <div class="data" id="heading">
+            Yön: --
+        </div>
+
+        <button onclick="startGPS()">
+            GPS BAŞLAT
+        </button>
+
+    </div>
+
+    <script>
+
+        function startGPS() {
+
+            if (!navigator.geolocation) {
+                document.getElementById("status").innerText =
+                    "GPS desteklenmiyor.";
+                return;
+            }
+
+            document.getElementById("status").innerText =
+                "Konum bekleniyor...";
+
+            navigator.geolocation.watchPosition(
+
+                function(position) {
+
+                    const c = position.coords;
+
+                    document.getElementById("status").innerText =
+                        "GPS AKTİF";
+
+                    document.getElementById("latitude").innerText =
+                        "Enlem: " + c.latitude;
+
+                    document.getElementById("longitude").innerText =
+                        "Boylam: " + c.longitude;
+
+                    document.getElementById("altitude").innerText =
+                        "Rakım: " +
+                        (c.altitude ?? "Veri yok") + " m";
+
+                    document.getElementById("accuracy").innerText =
+                        "Doğruluk: ±" + c.accuracy + " m";
+
+                    document.getElementById("speed").innerText =
+                        "Hız: " +
+                        (c.speed === null ? "Veri yok" :
+                        (c.speed * 3.6).toFixed(1) + " km/h");
+
+                    document.getElementById("heading").innerText =
+                        "Yön: " +
+                        (c.heading === null ? "Veri yok" :
+                        c.heading + "°");
+
+                },
+
+                function(error) {
+
+                    document.getElementById("status").innerText =
+                        "GPS hatası: " + error.message;
+
+                },
+
+                {
+                    enableHighAccuracy: true,
+                    maximumAge: 0,
+                    timeout: 15000
+                }
+
+            );
+
+        }
+
+    </script>
+
+</body>
+</html>
+
