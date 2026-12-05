@@ -75,6 +75,8 @@
     .metric .value { font-size: 17px; font-weight: 700; overflow-wrap: anywhere; }
     .metric .unit { color: var(--muted); font-size: 12px; font-weight: 400; }
     .buttons { display: flex; gap: 10px; margin-top: 16px; }
+    .transfer { margin-top: 12px; width: 100%; background: #315d86; color: white; }
+    #transferStatus { color: var(--muted); font-size: 12px; line-height: 1.5; margin: 8px 0 0; }
     button {
       flex: 1; border: 0; border-radius: 9px; padding: 14px 12px;
       font-size: 15px; font-weight: 700; cursor: pointer;
@@ -159,6 +161,8 @@
         <button id="startButton" type="button">GPS BAŞLAT</button>
         <button id="stopButton" type="button" disabled>GPS DURDUR</button>
       </div>
+      <button id="transferButton" class="transfer" type="button" disabled>GPS VERİSİNİ GPT'YE KOPYALA</button>
+      <p id="transferStatus" role="status" aria-live="polite">GPS verisi alındığında, paylaşmak için JSON biçiminde kopyalayabilirsiniz.</p>
     </section>
 
     <p class="footer">
@@ -170,6 +174,7 @@
     "use strict";
 
     let watchId = null;
+    let latestGPSData = null;
 
     const el = (id) => document.getElementById(id);
 
@@ -214,7 +219,50 @@
         description + (Number.isFinite(accuracy) ? " · ±" + accuracy.toFixed(1) + " m" : "");
 
       el("updatedAt").textContent = new Date(position.timestamp).toLocaleTimeString("tr-TR");
+      latestGPSData = {
+        source: "phone_gps",
+        timestamp: new Date(position.timestamp).toISOString(),
+        latitude: c.latitude,
+        longitude: c.longitude,
+        accuracy_m: c.accuracy,
+        altitude_m: c.altitude,
+        speed_kmh: c.speed === null ? null : Number((c.speed * 3.6).toFixed(2)),
+        heading_degrees: c.heading,
+        altitude_accuracy_m: c.altitudeAccuracy
+      };
+      el("transferButton").disabled = false;
+      el("transferStatus").textContent = "Son GPS ölçümü hazır. Düğmeye basıp kopyalayın, ardından bu sohbet mesajına yapıştırın.";
       setStatus("GPS AKTİF · Telefon konum verisi alınıyor", "active");
+    }
+
+    async function copyGPSForGPT() {
+      if (!latestGPSData) {
+        el("transferStatus").textContent = "Henüz GPS ölçümü alınmadı.";
+        return;
+      }
+      const payload = JSON.stringify({
+        type: "MOTO_COPILOT_GPS",
+        version: 1,
+        captured_at: new Date().toISOString(),
+        gps: latestGPSData
+      }, null, 2);
+      try {
+        await navigator.clipboard.writeText(payload);
+        el("transferStatus").textContent = "GPS JSON verisi kopyalandı. Şimdi bu sohbet alanına yapıştırıp gönderin.";
+      } catch (error) {
+        const field = document.createElement("textarea");
+        field.value = payload;
+        field.setAttribute("readonly", "");
+        field.style.position = "fixed";
+        field.style.left = "-9999px";
+        document.body.appendChild(field);
+        field.select();
+        const copied = document.execCommand("copy");
+        field.remove();
+        el("transferStatus").textContent = copied
+          ? "GPS JSON verisi kopyalandı. Bu sohbet alanına yapıştırıp gönderin."
+          : "Otomatik kopyalama engellendi. Sayfayı HTTPS veya localhost üzerinden açıp tekrar deneyin.";
+      }
     }
 
     function handleError(error) {
@@ -267,6 +315,7 @@
 
     el("startButton").addEventListener("click", startGPS);
     el("stopButton").addEventListener("click", () => stopGPS(true));
+    el("transferButton").addEventListener("click", copyGPSForGPT);
     el("gpsSource").addEventListener("change", () => {
       if (watchId !== null) stopGPS(false);
       setStatus("GPS kaynağı: " +
